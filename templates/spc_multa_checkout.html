@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPC Brasil - Pagamento Multa PIX</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'spc-primary': '#3b82f6',
+                        'spc-dark': '#1e40af'
+                    },
+                    fontFamily: {
+                        'sans': ['Montserrat', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { font-family: 'Montserrat', sans-serif; }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1e40af;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-white">
+    <!-- Header -->
+    <header class="w-full bg-white border-b border-gray-200">
+        <div class="max-w-md mx-auto flex items-center justify-between px-3 py-3">
+            <div class="flex items-center">
+                <a href="{{ url_for('spc_home') }}" class="flex items-center">
+                    <img src="https://www.spcbrasil.com.br/uploads/logo_b770a0e7b5.png" 
+                         alt="SPC Brasil" 
+                         class="h-10 w-auto"/>
+                </a>
+            </div>
+            <div class="flex items-center space-x-6 pr-2">
+                <button class="text-gray-700 text-base"><i class="fas fa-search"></i></button>
+                <button class="text-gray-700 text-base"><i class="far fa-user"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-6 max-w-sm">
+        <!-- Process Information -->
+        <div class="bg-red-50 p-3 mb-4 text-xs border border-red-200">
+            <div class="grid grid-cols-1 gap-2">
+                <div>
+                    <span class="font-medium text-red-700">Tipo:</span>
+                    <span class="ml-1 text-red-600">Multa por Atraso</span>
+                </div>
+                <div>
+                    <span class="font-medium text-red-700">Protocolo:</span>
+                    <span class="ml-1 text-red-600">MT-{{ cpf[-6:] }}-2023</span>
+                </div>
+                <div>
+                    <span class="font-medium text-red-700">Cliente:</span>
+                    <span class="ml-1 text-red-600">{{ user_name }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Debt Details -->
+        <div class="bg-white border border-gray-200 p-3 mb-4 text-xs">
+            <h3 class="font-medium text-gray-800 mb-2">Detalhes da Multa</h3>
+            <div class="space-y-1">
+                <div class="flex justify-between">
+                    <span class="text-gray-700">Multa por atraso:</span>
+                    <span class="text-gray-800 font-medium">R$ 47,90</span>
+                </div>
+                <div class="flex justify-between border-t pt-1 font-medium">
+                    <span class="text-gray-800">Total a Pagar:</span>
+                    <span class="text-green-600">R$ 47,90</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mb-6">
+            <div class="text-gray-800 text-lg font-medium mb-1" id="greeting">
+                {{ first_name }}, pague a multa
+            </div>
+            <div class="text-gray-600 text-sm mb-4">
+                Quitação de multa por atraso SPC
+            </div>
+            <div class="text-gray-500 text-xs mb-0.5">
+                Valor para pagamento
+            </div>
+            <div class="text-blue-600 text-4xl font-light mb-0.5 leading-none">
+                R$ 47,90
+            </div>
+            <div class="text-gray-500 text-xs mb-3">
+                Pagamento único obrigatório
+            </div>
+            
+            <!-- Process Removal Notice -->
+            <div class="bg-red-50 border border-red-300 p-3 mb-4">
+                <div class="text-red-800 text-xs font-medium mb-1">
+                    Aviso Importante
+                </div>
+                <div class="text-red-700 text-xs">
+                    Após o pagamento desta multa, seu CPF será totalmente regularizado junto ao SPC Brasil e todas as restrições serão removidas em até 24 horas.
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Code Section -->
+        <div class="flex justify-center mb-4">
+            <div class="bg-white rounded-xl shadow p-3">
+                <div id="qr-container" class="w-36 h-36 bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300 rounded-lg">
+                    <div class="text-center">
+                        <i class="fas fa-qrcode text-3xl text-gray-400 mb-2"></i>
+                        <p class="text-xs text-gray-500">QR Code PIX</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PIX Code Section -->
+        <div class="mb-6">
+            <div class="bg-white rounded-lg border-2 border-gray-200 p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-gray-700 font-medium text-sm">Código PIX</span>
+                    <span class="text-xs text-gray-500">Copie e cole</span>
+                </div>
+                <textarea id="pix-code" readonly class="w-full h-20 p-2 text-xs font-mono bg-gray-50 border border-gray-200 rounded-md resize-none focus:outline-none">Aguardando geração do código PIX...</textarea>
+                <button id="copy-button" onclick="copiarCodigo()" class="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md text-sm transition-colors duration-200">
+                    <i class="fas fa-copy mr-2"></i>Copiar código PIX
+                </button>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="text-center space-y-2 mb-6">
+            <div class="text-gray-700 text-sm font-medium">Como pagar com PIX</div>
+            <ol class="text-left text-xs text-gray-600 space-y-1 max-w-xs mx-auto">
+                <li class="flex items-start"><span class="font-medium mr-2">1.</span>Abra o aplicativo do seu banco</li>
+                <li class="flex items-start"><span class="font-medium mr-2">2.</span>Escolha a opção PIX</li>
+                <li class="flex items-start"><span class="font-medium mr-2">3.</span>Escaneie o QR Code ou copie e cole o código</li>
+                <li class="flex items-start"><span class="font-medium mr-2">4.</span>Confirme o pagamento no seu banco</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Payment Success Popup -->
+    <div id="payment-success-popup" class="fixed inset-0 modal-overlay flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-6 max-w-md mx-4 shadow-xl">
+            <div class="text-center">
+                <div class="mb-4">
+                    <div class="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
+                        <i class="fas fa-check text-green-600 text-2xl"></i>
+                    </div>
+                </div>
+                
+                <h3 class="text-lg font-semibold text-gray-900 mb-2">Pagamento Confirmado!</h3>
+                
+                <p class="text-gray-600 mb-4 text-sm leading-relaxed">
+                    Seu CPF foi regularizado com sucesso junto ao SPC Brasil.
+                </p>
+                
+                <div class="bg-green-50 border border-green-200 rounded-lg p-3 mb-4">
+                    <p class="text-green-800 text-xs">
+                        <strong>Parabéns!</strong> Todas as restrições serão removidas do seu CPF em até 24 horas.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Check Indicator -->
+    <div id="payment-indicator" class="fixed bottom-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center hidden">
+        <div class="inline-block animate-pulse w-2 h-2 bg-white rounded-full mr-2"></div>
+        <span class="text-sm">Verificando pagamento...</span>
+    </div>
+
+    <script>
+        const cpf = "{{ cpf }}";
+        const userName = "{{ user_name }}";
+        let pixData = null;
+        let paymentCheckInterval = null;
+        
+        const cpfDigits = cpf.replace(/\D/g, '');
+        const firstName = userName.split(' ')[0].toLowerCase() || 'cliente';
+        const cpfSuffix = cpfDigits.slice(-4) || '0000';
+        let userEmail = `${firstName}${cpfSuffix}@spcbrasil.com`;
+        const phoneSuffix = cpfDigits.slice(-8) || '99999999';
+        let userPhone = `119${phoneSuffix}`;
+        
+        window.addEventListener('DOMContentLoaded', function() {
+            generatePix();
+        });
+
+        async function generatePix() {
+            document.getElementById('pix-code').value = 'Gerando código PIX...';
+            document.getElementById('qr-container').innerHTML = '<div class="text-center"><div class="loading-spinner mx-auto mb-2"></div><p class="text-xs text-gray-500">Gerando QR Code...</p></div>';
+
+            try {
+                const response = await fetch('/api/multa-gerar-pix', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nome: userName,
+                        cpf: cpf,
+                        email: userEmail,
+                        telefone: userPhone
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    pixData = data;
+                    document.getElementById('pix-code').value = data.pix_code;
+                    
+                    if (data.qr_code) {
+                        document.getElementById('qr-container').innerHTML = `<img src="${data.qr_code}" alt="QR Code PIX" class="w-36 h-36"/>`;
+                    } else {
+                        document.getElementById('qr-container').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=144x144&data=${encodeURIComponent(data.pix_code)}" alt="QR Code PIX" class="w-36 h-36"/>`;
+                    }
+
+                    if (data.transaction_hash) {
+                        startPaymentMonitoring(data.transaction_hash);
+                    }
+                } else {
+                    document.getElementById('pix-code').value = 'Erro ao gerar PIX. Tente novamente.';
+                    document.getElementById('qr-container').innerHTML = '<div class="text-center"><i class="fas fa-exclamation-triangle text-red-500 text-2xl mb-2"></i><p class="text-xs text-red-500">Erro ao gerar</p></div>';
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                document.getElementById('pix-code').value = 'Erro ao gerar PIX. Tente novamente.';
+            }
+        }
+
+        function startPaymentMonitoring(transactionHash) {
+            if (paymentCheckInterval) clearInterval(paymentCheckInterval);
+            
+            document.getElementById('payment-indicator').classList.remove('hidden');
+            
+            paymentCheckInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/multa-verificar-pagamento/${transactionHash}`);
+                    const result = await response.json();
+                    
+                    if (result.success && result.paid) {
+                        clearInterval(paymentCheckInterval);
+                        document.getElementById('payment-indicator').classList.add('hidden');
+                        window.location.href = '/spc';
+                    }
+                } catch (error) {
+                    console.error('Erro ao verificar pagamento:', error);
+                }
+            }, 5000);
+        }
+
+        function copiarCodigo() {
+            const pixCode = document.getElementById('pix-code').value;
+            if (pixCode && pixCode !== 'Aguardando geração do código PIX...' && pixCode !== 'Gerando código PIX...') {
+                navigator.clipboard.writeText(pixCode).then(() => {
+                    const button = document.getElementById('copy-button');
+                    const originalText = button.innerHTML;
+                    button.innerHTML = '<i class="fas fa-check mr-2"></i>Código copiado!';
+                    button.className = 'w-full mt-2 bg-green-600 text-white font-medium py-2 px-4 rounded-md text-sm transition-colors duration-200';
+                    
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.className = 'w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md text-sm transition-colors duration-200';
+                    }, 2000);
+                });
+            }
+        }
+    </script>
+</body>
+</html>

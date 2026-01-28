@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Pagamento PIX - JusBrasil</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"/>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"/>
+
+    <!-- Custom CSS -->
+    <link href="{{ url_for('static', filename='css/custom.css') }}" rel="stylesheet"/>
+
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1e40af;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-white">
+    <!-- Header -->
+    <header class="w-full bg-white border-b border-gray-200">
+        <div class="max-w-md mx-auto flex items-center justify-between px-3 py-3">
+            <div class="flex items-center">
+                <a href="/" class="flex items-center space-x-2">
+                    <img alt="Logo JusBrasil" class="w-10 h-10" height="40" 
+                         src="https://static.jusbr.com/images/logo/logo-jusbrasil-1200-1200.png" width="40"/>
+                    <span class="text-xl font-bold text-gray-900">Jusbrasil</span>
+                </a>
+            </div>
+            <div class="flex items-center space-x-6 pr-2">
+                <a href="/search" class="text-gray-700 text-base">
+                    <i class="fas fa-search"></i>
+                </a>
+                <button class="text-gray-700 text-base">
+                    <i class="far fa-user"></i>
+                </button>
+            </div>
+        </div>
+        <!-- Navigation -->
+        <nav class="flex-1 flex items-center justify-center space-x-4 mt-3 mb-2">
+        </nav>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-6 max-w-sm">
+        <div class="text-center mb-6">
+
+            <!-- Alerta Urgente -->
+            <div class="bg-red-600/70 text-white rounded-md p-2.5 mb-3 text-center">
+                <div class="font-semibold text-xs mb-0.5">PRAZO FINAL PARA PROVIDÊNCIA</div>
+                <div class="text-xs opacity-95">Hoje é o último dia para prosseguir com a regularização do processo. A não regularização pode causar bloqueios nas suas contas bancárias.</div>
+            </div>
+
+            <div id="nome-usuario" class="text-gray-800 text-lg font-medium mb-1">
+                {% if user_data and user_data.nome %}{{ user_data.nome.split(' ')[0]|upper }}, finalize o pagamento{% else %}Finalize o pagamento{% endif %}
+            </div>
+            <div class="text-gray-600 text-sm mb-4">
+                Pagamento da taxa de consulta JusBrasil exigido para liberação imediata do acesso aos dados processuais
+            </div>
+            
+            <div class="text-gray-500 text-xs mb-0.5">
+                Valor da consulta
+            </div>
+            <div id="valor-pagamento" class="text-gray-800 text-4xl font-light mb-0.5 leading-none">
+                R$ 24,90
+            </div>
+            <div class="text-gray-500 text-xs mb-3">
+                Pagamento único e seguro
+            </div>
+            
+        </div>
+
+        <!-- QR Code Section -->
+        <div id="qr-section" class="flex justify-center mb-4">
+            <div class="bg-white rounded-xl shadow p-2">
+                <img id="qr-code-img" 
+                     alt="QR Code para pagamento PIX" 
+                     class="w-36 h-36 object-contain" 
+                     height="144" 
+                     width="144"
+                     onerror="console.log('QR fallback necessário');"
+                     src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='144' viewBox='0 0 144 144'%3E%3Crect width='144' height='144' fill='%23f3f4f6'/%3E%3Ctext x='72' y='72' text-anchor='middle' dy='.3em' fill='%236b7280' font-family='Arial' font-size='12'%3EQR Code será gerado%3C/text%3E%3C/svg%3E"/>
+            </div>
+        </div>
+
+        <!-- Payment Status (hidden) -->
+        <div id="payment-status" class="mb-4 fade-in" style="display: none;"></div>
+
+        <!-- PIX Code Section -->
+        <div id="pix-code-section" class="mb-6">
+            <div class="bg-white rounded-lg border-2 border-gray-200 p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-gray-700 font-medium text-sm">Código PIX</span>
+                    <span class="text-xs text-gray-500">Copie e cole</span>
+                </div>
+
+                <textarea id="pix-code" 
+                    readonly
+                    class="w-full h-20 p-2 text-xs font-mono bg-gray-50 border border-gray-200 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Código PIX será gerado automaticamente..."></textarea>
+
+                <button id="copy-button" 
+                        onclick="copiarCodigo()" 
+                        class="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md text-sm transition-colors duration-200">
+                    <i class="fas fa-copy mr-2"></i>Copiar código PIX
+                </button>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="text-center space-y-2 mb-6">
+            <div class="text-gray-700 text-sm font-medium">
+                Como pagar com PIX
+            </div>
+            <ol class="text-left text-xs text-gray-600 space-y-1 max-w-xs mx-auto">
+                <li class="flex items-start">
+                    <span class="font-medium mr-2">1.</span>
+                    Abra o aplicativo do seu banco
+                </li>
+                <li class="flex items-start">
+                    <span class="font-medium mr-2">2.</span>
+                    Escolha a opção PIX
+                </li>
+                <li class="flex items-start">
+                    <span class="font-medium mr-2">3.</span>
+                    Escaneie o QR Code ou copie e cole o código
+                </li>
+                <li class="flex items-start">
+                    <span class="font-medium mr-2">4.</span>
+                    Confirme o pagamento no seu banco
+                </li>
+            </ol>
+        </div>
+
+        <!-- Security Note -->
+        <div class="text-center text-xs text-gray-500 mb-4">
+            <i class="fas fa-shield-alt mr-1"></i>
+            Pagamento processado com segurança
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-[#F8FAFC] mt-6 pt-4 pb-2 px-4 text-xs">
+        <div class="max-w-md mx-auto">
+            <div class="mb-4">
+                <h3 class="font-semibold text-[#1D2939] mb-1">
+                    Para todas as pessoas
+                </h3>
+                <p class="text-[#667085]">
+                    Consulta Processual • Artigos • Notícias
+                </p>
+            </div>
+            <div class="mb-4">
+                <h3 class="font-semibold text-[#1D2939] mb-1">
+                    Para profissionais
+                </h3>
+                <p class="text-[#667085]">
+                    Jurisprudência • Doutrina • Diários Oficiais • Peças Processuais • Modelos • Legislação
+                </p>
+            </div>
+            <div class="mb-4">
+                <h3 class="font-semibold text-[#1D2939] mb-1">
+                    Para empresas
+                </h3>
+                <p class="text-[#667085]">
+                    Jusbrasil Soluções • Departamentos jurídicos • Empresas • Escritórios de advocacia • API Jusbrasil
+                </p>
+            </div>
+            <div class="mb-4">
+                <h3 class="font-semibold text-[#1D2939] mb-1">
+                    Jusbrasil
+                </h3>
+                <p class="text-[#667085]">
+                    Sobre nós • Ajuda • Newsletter • Termos de Uso • Política de Privacidade • Central de Privacidade • Denúncias
+                </p>
+            </div>
+            <div class="flex items-center mb-3">
+                <img alt="Logo Jusbrasil circular nas cores verde, azul e amarela" class="w-10 h-10 mr-2" height="40" 
+                     src="https://static.jusbr.com/images/logo/logo-jusbrasil-1200-1200.png" width="40"/>
+            </div>
+            <p class="text-[#667085] text-[10px] mt-6 mb-2 text-left">
+                A sua principal fonte de informação jurídica - © 2025 Jusbrasil. Todos os direitos reservados.
+            </p>
+            <div class="flex justify-center space-x-24 mt-2">
+                <a class="text-[#1D2939] hover:text-emerald-600" href="#">
+                    <i class="fab fa-instagram w-4 h-4"></i>
+                </a>
+                <a class="text-[#1D2939] hover:text-emerald-600" href="#">
+                    <i class="fab fa-twitter w-4 h-4"></i>
+                </a>
+                <a class="text-[#1D2939] hover:text-emerald-600" href="#">
+                    <i class="fab fa-linkedin w-4 h-4"></i>
+                </a>
+                <a class="text-[#1D2939] hover:text-emerald-600" href="#">
+                    <i class="fab fa-youtube w-4 h-4"></i>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+<script>
+// Variáveis globais
+let dadosUsuario = {};
+let transactionHash = null;
+let verificacaoInterval = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('PIX Payment Page loaded');
+
+    // Extrair dados do usuário da URL ou template
+    dadosUsuario = {
+        nome: '{% if user_data and user_data.nome %}{{ user_data.nome }}{% endif %}',
+        cpf: '{% if user_data and user_data.cpf %}{{ user_data.cpf }}{% endif %}',
+        email: '{% if user_data and user_data.email %}{{ user_data.email }}{% else %}cliente@cursodigital.com{% endif %}'
+    };
+
+    console.log('Dados do usuário extraídos:', dadosUsuario);
+
+    // Validar dados antes de enviar
+    if (!dadosUsuario.nome || dadosUsuario.nome.trim() === '') {
+        dadosUsuario.nome = 'Cliente JusBrasil';
+    }
+    if (!dadosUsuario.cpf || dadosUsuario.cpf.trim() === '') {
+        dadosUsuario.cpf = '00000000191';
+    }
+
+    console.log('Dados validados:', dadosUsuario);
+
+    // Gerar PIX real usando API ALL PAY
+    setTimeout(function() {
+        gerarPixAllPay();
+    }, 2000);
+});
+
+function gerarPixAllPay() {
+    const paymentStatus = document.getElementById('payment-status');
+
+    // Loading removido conforme solicitado
+
+    // Fazer requisição para API BlackCat
+    fetch('/api/gerar-pix-blackcat', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(dadosUsuario)
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        console.log('PIX BlackCat gerado com sucesso:', data);
+
+        if (data.success) {
+            // PIX gerado com sucesso
+            transactionHash = data.transaction_id;
+
+            // Seção de status removida conforme solicitado
+
+            // Atualizar código PIX (copia e cola)
+            const pixCodeTextarea = document.getElementById('pix-code');
+            if (pixCodeTextarea && data.pix_code) {
+                pixCodeTextarea.value = data.pix_code;
+            }
+
+            // Atualizar QR Code com imagem base64 gerada pelo backend
+            const qrImg = document.getElementById('qr-code-img');
+            if (qrImg && data.qrcode_base64) {
+                qrImg.src = data.qrcode_base64;
+                qrImg.style.display = 'block';
+                console.log('QR Code gerado via BlackCat (base64)');
+            } else if (qrImg && data.pix_code) {
+                // Fallback: usar API externa se não tiver base64
+                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(data.pix_code)}`;
+                qrImg.src = qrUrl;
+                qrImg.style.display = 'block';
+                console.log('QR Code gerado via API externa (fallback)');
+            }
+
+            // Iniciar verificação automática
+            iniciarVerificacaoPagamento();
+
+        } else {
+            // Erro ao gerar PIX
+            paymentStatus.innerHTML = `
+                <div class="bg-red-50 border border-red-200 rounded-lg p-3">
+                    <div class="text-red-800 text-sm font-medium mb-1">❌ Erro ao Gerar PIX</div>
+                    <div class="text-red-600 text-xs">${data.error || 'Tente novamente em alguns segundos'}</div>
+                    <button onclick="gerarPixAllPay()" class="mt-2 text-xs bg-red-100 hover:bg-red-200 px-2 py-1 rounded">
+                        Tentar Novamente
+                    </button>
+                </div>
+            `;
+        }
+    })
+    .catch(error => {
+        console.error('Erro na requisição BlackCat:', error);
+        paymentStatus.innerHTML = `
+            <div class="bg-red-50 border border-red-200 rounded-lg p-3">
+                <div class="text-red-800 text-sm font-medium">Erro na conexão</div>
+                <div class="text-red-600 text-xs">Verifique sua conexão e tente novamente</div>
+                <button onclick="gerarPixAllPay()" class="mt-2 text-xs bg-red-100 hover:bg-red-200 px-2 py-1 rounded">
+                    Tentar Novamente
+                </button>
+            </div>
+        `;
+    });
+}
+
+function iniciarVerificacaoPagamento() {
+    if (!transactionHash) return;
+
+    console.log('Iniciando verificação de pagamento BlackCat:', transactionHash);
+
+    // Verificar a cada 3 segundos
+    verificacaoInterval = setInterval(() => {
+        fetch(`/api/verificar-status-blackcat/${transactionHash}`)
+            .then(response => response.json())
+            .then(data => {
+                console.log('Verificando pagamento BlackCat...', data);
+
+                if (data.success && data.paid) {
+                    clearInterval(verificacaoInterval);
+
+                    // Mostrar mensagem de sucesso
+                    const paymentStatus = document.getElementById('payment-status');
+                    paymentStatus.innerHTML = `
+                        <div class="bg-green-50 border border-green-200 rounded-lg p-3">
+                            <div class="text-green-800 text-sm font-medium mb-1">🎉 Pagamento Confirmado!</div>
+                            <div class="text-green-600 text-xs">Redirecionando...</div>
+                        </div>
+                    `;
+
+                    // Extrair CPF do usuário para usar na URL
+                    const userCpf = dadosUsuario.cpf || '';
+                    
+                    // Redirecionar para página SPC
+                    setTimeout(() => {
+                        window.location.href = `/spc/${userCpf}`;
+                    }, 1500);
+                }
+            })
+            .catch(error => {
+                console.error('Erro ao verificar pagamento BlackCat:', error);
+            });
+    }, 3000);
+
+    // Parar verificação após 10 minutos
+    setTimeout(() => {
+        if (verificacaoInterval) {
+            clearInterval(verificacaoInterval);
+            console.log('Verificação de pagamento finalizada por timeout');
+        }
+    }, 600000);
+}
+
+function copiarCodigo() {
+    const pixCode = document.getElementById('pix-code');
+
+    if (!pixCode.value) {
+        alert('Código PIX ainda não foi gerado');
+        return;
+    }
+
+    pixCode.select();
+    pixCode.setSelectionRange(0, 99999);
+
+    navigator.clipboard.writeText(pixCode.value).then(function() {
+        const copyButton = document.getElementById('copy-button');
+        const originalText = copyButton.innerHTML;
+
+        copyButton.innerHTML = '<i class="fas fa-check mr-2"></i>Código copiado!';
+        copyButton.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+        copyButton.classList.add('bg-green-600', 'hover:bg-green-700');
+
+        // Redirecionar automaticamente após 15 segundos
+        setTimeout(() => {
+            const userCpf = dadosUsuario.cpf || '';
+            window.location.href = `/${userCpf}?paid=true`;
+        }, 15000);
+
+        setTimeout(function() {
+            copyButton.innerHTML = originalText;
+            copyButton.classList.remove('bg-green-600', 'hover:bg-green-700');
+            copyButton.classList.add('bg-blue-600', 'hover:bg-blue-700');
+        }, 2000);
+    }).catch(function() {
+        // Fallback para navegadores que não suportam clipboard API
+        pixCode.select();
+        document.execCommand('copy');
+
+        const copyButton = document.getElementById('copy-button');
+        const originalText = copyButton.innerHTML;
+        copyButton.innerHTML = '<i class="fas fa-check mr-2"></i>Código copiado!';
+
+        // Redirecionar automaticamente após 15 segundos (fallback)
+        setTimeout(() => {
+            const userCpf = dadosUsuario.cpf || '';
+            window.location.href = `/${userCpf}?paid=true`;
+        }, 15000);
+
+        setTimeout(function() {
+            copyButton.innerHTML = originalText;
+        }, 2000);
+    });
+}
+
+// Inicializar componentes da página
+console.log('JusBrasil Clone initialized successfully');
+</script>
+
+</body>
+</html>

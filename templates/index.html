@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}JusBrasil - Consulta Processual e Jurisprudência{% endblock %}
+
+{% block content %}
+<div class="text-center mb-8">
+    <h1 class="text-2xl font-bold text-gray-900 leading-tight mb-4">
+        {% if user_data %}
+            {{ user_data.nome.split()[0] }}, Ação Judicial Localizada no Jusbrasil
+        {% else %}
+            Usuário, Ação Judicial Localizada no Jusbrasil
+        {% endif %}
+    </h1>
+    {% if user_data %}
+        <div class="bg-gray-100 border border-gray-300 rounded-lg p-4 mb-6 text-left">
+            <h2 class="text-lg font-semibold text-gray-800 mb-3">Dados Identificados:</h2>
+            <div class="space-y-2">
+                <p class="text-gray-700"><strong>Nome:</strong> {{ user_data.nome }}</p>
+                <p class="text-gray-700"><strong>CPF:</strong> {{ user_data.cpf[:3] }}.{{ user_data.cpf[3:6] }}.{{ user_data.cpf[6:9] }}-{{ user_data.cpf[9:] }}</p>
+                <p class="text-gray-700"><strong>Nome da Mãe:</strong> {{ user_data.nome_mae }}</p>
+                <p class="text-gray-700"><strong>Data de Nascimento:</strong> {{ user_data.data_nascimento[:10] }}</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Processos Section -->
+<div class="w-full flex justify-center mb-8">
+    <div class="w-full max-w-md">
+        <!-- Card -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-0 shadow-sm">
+            <div class="px-4 pt-4 pb-1">
+                <div class="text-gray-900 text-lg font-bold mb-2">Processos</div>
+                <!-- Processo 1 -->
+                <div>
+                    <a class="text-green-800 text-sm font-medium underline" href="#">{{ user_data.nome if user_data else 'Usuário' }}</a>
+                    <div class="text-gray-700 text-xs mt-0.5">1 processo menciona o nome no TJN</div>
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-3 mt-2 text-left">
+                        <h3 class="text-red-800 text-sm font-bold mb-2">INTIMAÇÃO JUDICIAL - Jusbrasil</h3>
+                        <p class="text-red-700 text-xs leading-relaxed mb-2">
+                            {{ user_data.nome if user_data else 'USUÁRIO' }}, portador(a) do CPF {{ (user_data.cpf[:3] + '.' + user_data.cpf[3:6] + '.' + user_data.cpf[6:9] + '-' + user_data.cpf[9:]) if user_data else '000.000.000-00' }}, em conformidade com o artigo 142 do CTN, informamos que após cruzamento de dados o processo número: 28.1748320184-9284.03, foi identificada uma pendência em sua situação processual.
+                        </p>
+                        <p class="text-red-800 text-xs font-semibold mb-2">
+                            PRAZO FINAL: {{ current_date }} é o último dia para regularização. O não cumprimento desta intimação resultará nas seguintes punições conforme Instrução Normativa RFB nº 1.888/2019:
+                        </p>
+                        <ul class="text-red-700 text-xs space-y-1 list-disc pl-4">
+                            <li>Bloqueio de contas bancárias e cartões</li>
+                            <li>Impossibilidade de movimentar PIX, TED e DOC</li>
+                            <li>Restrições no Banco Central e SERASA</li>
+                            <li>Suspensão do acesso a benefícios federais (Auxílio, Bolsa Família, etc.)</li>
+                            <li>Impedimento para financiamentos, empréstimos e compras no crédito</li>
+                            <li>Aplicação de multa automática de até 150%</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="border-t border-gray-200 my-3"></div>
+                <!-- Mais resultados -->
+                <a id="botao-ver-processo" href="{{ url_for('processo', cpf=user_data.cpf if user_data else '00000000000') }}" class="w-full flex items-center justify-center border border-gray-300 rounded-lg py-2.5 mb-2 bg-white hover:bg-gray-50 transition">
+                    <span class="text-green-800 text-sm font-medium">Ver Processo</span>
+                    <i class="fas fa-arrow-right ml-2 text-green-800 text-sm"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Aviso SPC -->
+<div id="spc-section" class="bg-red-50 border border-red-300 rounded-lg p-4 mb-6">
+    <h2 class="text-red-800 text-lg font-bold mb-3">PROCESSO Nº 28.1748320184-9284.03 - APONTAMENTO SPC</h2>
+    <div class="text-red-700 text-sm leading-relaxed space-y-2">
+        <p>
+            <strong>{{ user_data.nome if user_data else 'USUÁRIO' }}</strong>, informamos que o processo judicial em questão tramita em conjunto com o Serviço de Proteção ao Crédito (SPC) conforme determinação judicial.
+        </p>
+        <p>
+            Consta em nossos registros um <strong>apontamento negativo</strong> em seu CPF {{ (user_data.cpf[:3] + '.' + user_data.cpf[3:6] + '.' + user_data.cpf[6:9] + '-' + user_data.cpf[9:]) if user_data else '000.000.000-00' }} que afeta diretamente sua situação creditícia.
+        </p>
+        <p>
+            <strong>URGENTE:</strong> O não comparecimento para verificação do apontamento até {{ current_date }} resultará na manutenção das restrições e possível agravamento da situação junto aos órgãos de proteção ao crédito.
+        </p>
+        <p class="text-red-800 font-semibold">
+            Clique no botão abaixo para visualizar os detalhes do seu apontamento no SPC e regularizar sua situação.
+        </p>
+    </div>
+</div>
+
+<script>
+// Função para acessar SPC Brasil com CPF do usuário
+function acessarSPCBrasil() {
+    {% if user_data and user_data.cpf %}
+    const cpf = '{{ user_data.cpf }}';
+    const url = `/spc/${cpf}`;
+    {% else %}
+    // Se não houver CPF, usar URL padrão
+    const url = '/spc';
+    {% endif %}
+    
+    // Navegar para a página SPC
+    window.location.href = url;
+}
+
+// Função para mostrar o botão Ver Processo quando SPC estiver bloqueado
+function mostrarBotaoVerProcesso() {
+    const botaoVerProcesso = document.getElementById('botao-ver-processo');
+    if (botaoVerProcesso) {
+        // Scroll suave para o botão Ver Processo
+        botaoVerProcesso.scrollIntoView({ 
+            behavior: 'smooth', 
+            block: 'center' 
+        });
+        
+        // Destacar o botão por alguns segundos
+        botaoVerProcesso.style.boxShadow = '0 0 20px rgba(34, 197, 94, 0.6)';
+        botaoVerProcesso.style.transform = 'scale(1.05)';
+        botaoVerProcesso.style.transition = 'all 0.3s ease';
+        
+        setTimeout(() => {
+            botaoVerProcesso.style.boxShadow = '';
+            botaoVerProcesso.style.transform = '';
+        }, 3000);
+    }
+}
+</script>
+
+{% if payment_approved %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Scroll suave para a seção SPC quando pagamento aprovado
+    const spcSection = document.getElementById('spc-section');
+    if (spcSection) {
+        setTimeout(() => {
+            // Scroll para mais baixo para esconder o botão "Ver Processo"
+            const rect = spcSection.getBoundingClientRect();
+            const offset = window.pageYOffset + rect.top - 50; // 50px do topo
+            window.scrollTo({ 
+                top: offset, 
+                behavior: 'smooth' 
+            });
+        }, 500);
+    }
+});
+</script>
+{% endif %}
+
+<!-- Botão Consultar -->
+<div class="mb-8">
+    <button type="button" 
+            onclick="acessarSPCBrasil()"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-md px-6 py-3 text-base cursor-pointer transition-colors shadow-md">
+        <i class="fas fa-search mr-2"></i>
+        Ver Apontamento SPC
+    </button>
+</div>
+
+<!-- Features Section -->
+<div class="grid grid-cols-1 gap-4 mb-8">
+    <div class="bg-white border border-gray-200 rounded-lg p-4">
+        <div class="flex items-center mb-2">
+            <i class="fas fa-chart-line text-emerald-600 mr-3"></i>
+            <h3 class="font-semibold text-gray-900">Resumo simplificado</h3>
+        </div>
+        <p class="text-sm text-gray-600">
+            Últimos acontecimentos do processo
+        </p>
+    </div>
+    
+    <div class="bg-white border border-gray-200 rounded-lg p-4">
+        <div class="flex items-center mb-2">
+            <i class="fas fa-history text-emerald-600 mr-3"></i>
+            <h3 class="font-semibold text-gray-900">Histórico completo</h3>
+        </div>
+        <p class="text-sm text-gray-600">
+            Explicações detalhadas de cada etapa
+        </p>
+    </div>
+    
+    <div class="bg-white border border-gray-200 rounded-lg p-4">
+        <div class="flex items-center mb-2">
+            <i class="fas fa-file-alt text-emerald-600 mr-3"></i>
+            <h3 class="font-semibold text-gray-900">Documentos</h3>
+        </div>
+        <p class="text-sm text-gray-600">
+            Decisões, audiências e documentos do processo
+        </p>
+    </div>
+</div>
+
+<!-- Quick Access -->
+<div class="bg-gray-50 rounded-lg p-4">
+    <h3 class="font-semibold text-gray-900 mb-3">Acesso rápido</h3>
+    <div class="space-y-2">
+        <a href="{{ url_for('search') }}" 
+           class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-white hover:text-emerald-600 rounded transition">
+            <i class="fas fa-search mr-2"></i>
+            Consulta processual
+        </a>
+        <a href="#" 
+           class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-white hover:text-emerald-600 rounded transition">
+            <i class="fas fa-gavel mr-2"></i>
+            Jurisprudência
+        </a>
+        <a href="#" 
+           class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-white hover:text-emerald-600 rounded transition">
+            <i class="fas fa-book mr-2"></i>
+            Doutrina
+        </a>
+        <a href="#" 
+           class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-white hover:text-emerald-600 rounded transition">
+            <i class="fas fa-newspaper mr-2"></i>
+            Diários oficiais
+        </a>
+    </div>
+</div>
+{% endblock %}

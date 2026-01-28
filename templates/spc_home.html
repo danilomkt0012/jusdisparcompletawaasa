@@ -1,0 +1,216 @@
+{% extends "spc_base.html" %}
+
+{% block title %}SPC Brasil - Consulta Pessoa Física{% endblock %}
+
+{% block content %}
+<div class="w-full px-4 pb-4 flex-1">
+    <h1 class="text-spc-primary text-xl font-medium mt-4 mb-3">
+        Consultas para Pessoa Física
+    </h1>
+    
+    <div class="flex items-center bg-spc-light rounded px-3 py-1 mb-3 w-fit">
+        <i class="fas fa-info-circle text-spc-primary mr-2 text-sm"></i>
+        <span class="text-spc-primary text-xs">
+            Consulte sem a necessidade de comprar créditos
+        </span>
+    </div>
+    
+    <p class="text-spc-textDark text-xs mb-2">
+        As consultas da Loja SPC Brasil te dão acesso a dados que facilitam o cuidado com seu nome, score e muito mais.
+    </p>
+    
+    <p class="text-spc-textDark text-xs mb-6">
+        Temos todas as opções de consulta de CPF e consulta CNPJ disponíveis abaixo — selecione a sua e veja o relatório em instantes:
+    </p>
+
+    {% if user_data %}
+    <!-- Consultation Results -->
+    <div class="bg-white border border-gray-200 rounded-lg p-6 mb-6">
+        <h3 class="text-spc-primary text-lg font-medium mb-4">
+            Resultado da Consulta
+        </h3>
+        
+        <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h4 class="text-spc-textDark font-medium mb-2">
+                        Dados Pessoais
+                    </h4>
+                    <p class="text-xs text-gray-600"><strong>Nome:</strong> {{ user_data.nome or 'Não informado' }}</p>
+                    <p class="text-xs text-gray-600"><strong>Nascimento:</strong> {{ user_data.data_nascimento or 'Não informado' }}</p>
+                    <p class="text-xs text-gray-600"><strong>Mãe:</strong> {{ user_data.nome_mae or 'Não informado' }}</p>
+                    <p class="text-xs text-gray-600"><strong>Sexo:</strong> {{ user_data.sexo or 'Não informado' }}</p>
+                    <p class="text-xs text-gray-600"><strong>CPF:</strong> {{ cpf_formatted or 'Não informado' }}</p>
+                </div>
+                
+                <div class="bg-gray-50 p-4">
+                    <h4 class="text-spc-textDark font-medium mb-2">
+                        Score SPC
+                    </h4>
+                    <p class="text-lg font-bold text-red-600">BLOQUEADO</p>
+                    <p class="text-xs text-gray-700">Score bloqueado por pendências judiciais</p>
+                </div>
+            </div>
+            
+            <!-- Judicial Intimation -->
+            <div class="mt-8">
+                <div class="text-center mb-6">
+                    <h2 class="text-xl font-bold text-black mb-1">
+                        INTIMAÇÃO JUDICIAL - <span class="text-spc-primary">Jusbrasil</span>
+                    </h2>
+                </div>
+                
+                <div class="text-sm text-black leading-relaxed mb-8">
+                    <p class="mb-4">
+                        <strong>{{ user_data.nome or 'Nome não encontrado' }}</strong>, portador(a) do CPF <strong>{{ cpf_formatted }}</strong>, em conformidade com o artigo 142 do CTN, informamos que após cruzamento de dados o processo número: <strong>28.1748320184-9284.03</strong>, foi identificada uma pendência em sua situação processual.
+                    </p>
+                    
+                    <p class="mb-4 font-semibold">
+                        <strong>PRAZO FINAL: {{ current_date }}</strong> é o último dia para regularização. O não cumprimento desta intimação resultará nas seguintes punições conforme Instrução Normativa <span class="text-red-600">RFB nº 1.888/2019</span>:
+                    </p>
+                    
+                    <ul class="list-disc list-inside text-red-600 space-y-1 mb-6 ml-4">
+                        <li>Bloqueio de contas bancárias e cartões</li>
+                        <li>Impossibilidade de movimentar PIX, TED e DOC</li>
+                        <li>Restrições no Banco Central e SERASA</li>
+                        <li>Suspensão do acesso a benefícios federais (Auxílio, Bolsa Família, etc.)</li>
+                        <li>Impedimento para financiamentos, empréstimos e compras no crédito</li>
+                        <li>Aplicação de multa automática de até 150%</li>
+                    </ul>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-gray-300">
+                    <h3 class="text-spc-primary font-semibold mb-4 text-lg">
+                        Detalhes do Processo
+                    </h3>
+                    
+                    <div class="mb-6 text-sm">
+                        <div class="mb-4">
+                            <p class="font-medium text-spc-primary mb-1">Motivo do Processo:</p>
+                            <p class="text-gray-700">
+                                Inadimplência de serviços de telefonia móvel contratados em 2023, com valores em atraso há mais de 18 meses.
+                            </p>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <p class="font-medium text-black mb-1">Empresa Credora:</p>
+                            <p class="text-red-600 font-medium">
+                                Teleperformance Brasil Anatel e Telefonia Jurídico Ltda 02.030.715/0001-12
+                            </p>
+                        </div>
+                    </div>
+
+                    <h3 class="text-black font-semibold mb-4 text-lg">
+                        Faturas em Aberto
+                    </h3>
+                    
+                    <div class="mb-6 text-sm">
+                        <!-- Customer Info Header -->
+                        <div class="bg-gray-100 p-3 mb-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="font-medium text-black">Cliente: {{ user_data.nome or 'Nome não encontrado' }}</p>
+                                    <p class="text-gray-700">CPF: {{ cpf_formatted }}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-700">Protocolo: TP-{{ cpf_clean[-6:] }}-2023</p>
+                                    <p class="text-gray-700">Data Vencimento: 15/05/2023</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- March Bill -->
+                        <div class="mb-4 border border-gray-200 p-3">
+                            <h4 class="font-medium text-black mb-2">FATURA MARÇO/2023</h4>
+                            <div class="space-y-1">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-700">Plano Móvel Básico</span>
+                                    <span class="text-black">R$ 38,90</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-700">Taxa de Adesão</span>
+                                    <span class="text-black">R$ 4,99</span>
+                                </div>
+                                <div class="flex justify-between font-medium border-t pt-1">
+                                    <span class="text-black">Subtotal</span>
+                                    <span class="text-black">R$ 43,89</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- April Bill -->
+                        <div class="mb-4 border border-gray-200 p-3">
+                            <h4 class="font-medium text-black mb-2">FATURA ABRIL/2023</h4>
+                            <div class="space-y-1">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-700">Plano Móvel Básico</span>
+                                    <span class="text-black">R$ 43,50</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-700">Excesso de Dados</span>
+                                    <span class="text-black">R$ 12,50</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-700">IOF (0,38%)</span>
+                                    <span class="text-black">R$ 0,18</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-700">Juros Mora (2%)</span>
+                                    <span class="text-black">R$ 0,96</span>
+                                </div>
+                                <div class="flex justify-between font-medium border-t pt-1">
+                                    <span class="text-black">Subtotal</span>
+                                    <span class="text-black">R$ 57,14</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Summary -->
+                        <div class="bg-gray-50 p-3">
+                            <div class="space-y-1">
+                                <div class="flex justify-between items-center flex-nowrap">
+                                    <span class="text-black whitespace-nowrap">Total Original:</span>
+                                    <span class="text-black whitespace-nowrap line-through">R$ 125,50</span>
+                                </div>
+                                <div class="flex justify-between items-center flex-nowrap">
+                                    <span class="text-green-600 whitespace-nowrap">Desconto:</span>
+                                    <span class="text-green-600 whitespace-nowrap">- R$ 24,47</span>
+                                </div>
+                                <div class="flex justify-between items-center py-2 font-bold border-t-2 border-black flex-nowrap">
+                                    <span class="text-black whitespace-nowrap">VALOR FINAL:</span>
+                                    <span class="text-lg text-red-600 whitespace-nowrap">R$ 101,03</span>
+                                </div>
+                                <p class="text-xs text-green-600 mt-2">
+                                    *Desconto válido apenas para pagamento integral hoje via SPC Brasil
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 class="text-spc-primary font-semibold mb-4 text-lg">
+                        Resolução do Processo
+                    </h3>
+                    <p class="text-black text-sm mb-2">
+                        <strong>IMPORTANTE:</strong> O pagamento integral dos débitos listados acima resulta no encerramento automático do processo judicial.
+                    </p>
+                    <p class="text-black text-sm mb-4">
+                        Após a quitação, todas as restrições serão removidas em até 5 dias úteis e seu CPF voltará à situação regular.
+                    </p>
+                    
+                    <a href="{{ url_for('spc_checkout', cpf=cpf_clean) }}">
+                        <button class="bg-spc-primary text-white px-6 py-2 text-sm font-medium hover:bg-spc-dark transition-colors">
+                            Renegociar e Pagar
+                        </button>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-gray-100 border border-gray-200 rounded-lg p-6 text-center">
+        <i class="fas fa-search text-4xl text-gray-400 mb-4"></i>
+        <p class="text-gray-600">Nenhum CPF consultado. Acesse com seu CPF na URL.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Processo - JusBrasil{% endblock %}
+
+{% block content %}
+<!-- Loading Screen -->
+<div id="loadingScreen" class="fixed inset-0 bg-white z-50 flex items-center justify-center">
+    <div class="text-center">
+        <!-- Logo JusBrasil -->
+        <div class="mb-6">
+            <div class="flex items-center justify-center mb-2">
+                <img src="https://static.jusbr.com/images/logo/logo-jusbrasil-1200-1200.png" 
+                     alt="JusBrasil" 
+                     class="w-12 h-12 mr-3">
+                <h1 class="text-3xl font-bold text-blue-600">JusBrasil</h1>
+            </div>
+            <p class="text-sm text-gray-500">Consulta Processual</p>
+        </div>
+        
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <h3 class="text-lg font-semibold text-gray-800 mb-2">Carregando Processo</h3>
+        <p class="text-sm text-gray-600 mb-4">Aguarde enquanto verificamos seus dados...</p>
+        <div class="bg-green-50 border border-green-200 rounded-lg p-3 max-w-sm mx-auto">
+            <p class="text-xs text-green-800">
+                <i class="fas fa-info-circle mr-1"></i>
+                Para acessar os dados completos será necessário pagamento da taxa de consulta de R$ 24,90
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div id="mainContent" class="container mx-auto px-4 py-6 max-w-4xl" style="display: none;">
+    <!-- Header Process Info -->
+    <div class="bg-white border border-gray-200 rounded-lg p-4 mb-6">
+        <h1 class="text-xl font-bold text-gray-800 mb-1">Processo Nº 28.1748320184-9284.03</h1>
+        <p class="text-sm text-gray-600">TJN - Tribunal de Justiça Nacional</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left Column - User Data -->
+        <div class="lg:col-span-2">
+            <!-- Dados do Requerido -->
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6">
+                <h2 class="text-lg font-semibold text-gray-800 mb-3">Dados do Requerido</h2>
+                <div class="space-y-2 text-sm">
+                    <p><strong>Nome:</strong> {{ user_data.nome if user_data else 'NATALINO DONIZETE BARBOSA' }}</p>
+                    <p><strong>CPF:</strong> {{ (user_data.cpf[:3] + '.' + user_data.cpf[3:6] + '.' + user_data.cpf[6:9] + '-' + user_data.cpf[9:]) if user_data else '027.552.248-27' }}</p>
+                    <p><strong>Data de Nascimento:</strong> {{ user_data.data_nascimento[:10] if user_data else '17/12/1962' }}</p>
+                    <p><strong>Nome da Mãe:</strong> {{ user_data.nome_mae if user_data else 'THEREZINHA RODRIGUES BARBOSA' }}</p>
+                    <p><strong>Situação:</strong> <span class="text-red-600 font-medium">Pendência Identificada</span></p>
+                                    </div>
+            </div>
+
+            <!-- Process Details -->
+            <div class="bg-white border border-gray-200 rounded-lg p-4 mb-6 relative">
+                {% if not paid %}
+                <div class="absolute inset-0 bg-white bg-opacity-75 backdrop-blur-sm z-10 rounded-lg flex items-center justify-center">
+                    <div class="text-center p-4">
+                        <i class="fas fa-lock text-gray-400 text-2xl mb-2"></i>
+                        <p class="text-sm font-medium text-gray-700">Conteúdo Restrito</p>
+                        <p class="text-xs text-gray-500">Pague a taxa para visualizar</p>
+                    </div>
+                </div>
+                {% endif %}
+                <h2 class="text-lg font-semibold text-gray-800 mb-3">Detalhes do Processo</h2>
+                <div class="space-y-3 text-sm text-gray-700">
+                    <div>
+                        <strong>Tipo de Ação:</strong> Ação de Execução Fiscal
+                    </div>
+                    <div>
+                        <strong>Valor da Causa:</strong> R$ 47.892,34
+                    </div>
+                    <div>
+                        <strong>Autor:</strong> FAZENDA PÚBLICA NACIONAL
+                    </div>
+                    <div>
+                        <strong>Status:</strong> <span class="text-orange-600">Aguardando Manifestação</span>
+                    </div>
+                    <div>
+                        <strong>Última Movimentação:</strong> 15/01/2025 - Intimação para pagamento
+                    </div>
+                    <div class="border-t pt-3 mt-3">
+                        <strong>Resumo:</strong>
+                        <p class="mt-1 text-xs leading-relaxed">
+                            Processo de execução fiscal instaurado em decorrência de débitos tributários não quitados junto à Receita Federal. O requerido {{ user_data.nome if user_data else 'NATALINO DONIZETE BARBOSA' }} possui pendências no valor total de R$ 47.892,34, referentes aos exercícios de 2019 a 2023. Após esgotadas as tentativas de notificação administrativa, foi instaurado o presente processo executivo. O devedor tem prazo de 30 dias para efetuar o pagamento integral ou apresentar embargos à execução, sob pena de penhora de bens e bloqueio de contas bancárias.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Movimentações -->
+            <div class="bg-white border border-gray-200 rounded-lg p-4 relative">
+                {% if not paid %}
+                <div class="absolute inset-0 bg-white bg-opacity-75 backdrop-blur-sm z-10 rounded-lg flex items-center justify-center">
+                    <div class="text-center p-4">
+                        <i class="fas fa-lock text-gray-400 text-2xl mb-2"></i>
+                        <p class="text-sm font-medium text-gray-700">Movimentações Restritas</p>
+                        <p class="text-xs text-gray-500">Pague a taxa para visualizar o histórico completo</p>
+                    </div>
+                </div>
+                {% endif %}
+                <h2 class="text-lg font-semibold text-gray-800 mb-3">Movimentações Processuais</h2>
+                <div class="space-y-3">
+                    <div class="border-l-4 border-red-400 pl-3 py-2">
+                        <p class="text-sm font-medium text-gray-800">15/01/2025</p>
+                        <p class="text-xs text-gray-600">Intimação para pagamento no prazo de 30 dias</p>
+                    </div>
+                    <div class="border-l-4 border-yellow-400 pl-3 py-2">
+                        <p class="text-sm font-medium text-gray-800">08/01/2025</p>
+                        <p class="text-xs text-gray-600">Expedição de mandado de citação</p>
+                    </div>
+                    <div class="border-l-4 border-blue-400 pl-3 py-2">
+                        <p class="text-sm font-medium text-gray-800">03/01/2025</p>
+                        <p class="text-xs text-gray-600">Distribuição do processo</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Payment/Status -->
+        <div class="lg:col-span-1">
+            <div class="bg-white border border-gray-200 rounded-lg p-4">
+                {% if paid %}
+                <!-- Botão Regularizar Pendência -->
+                <div class="text-center">
+                    <a href="/spc/{{ cpf }}" class="inline-block w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition-colors">
+                        Regularizar Pendência
+                    </a>
+                </div>
+                {% else %}
+                <!-- Solicitar Pagamento -->
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Acesso Completo</h3>
+
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4">
+                    <div class="flex items-center mb-2">
+                        <img src="https://static.jusbr.com/images/logo/logo-jusbrasil-1200-1200.png" 
+                             alt="JusBrasil" 
+                             class="w-6 h-6 mr-2">
+                        <p class="text-sm text-gray-800">
+                            <strong>Consulta Oficial JusBrasil</strong>
+                        </p>
+                    </div>
+                    <p class="text-xs text-gray-700">
+                        Para visualizar os dados completos deste processo é necessário o pagamento da taxa oficial de consulta.
+                    </p>
+                </div>
+
+                <div class="text-center mb-4">
+                    <div class="text-2xl font-bold text-green-600">R$ 24,90</div>
+                    <p class="text-xs text-gray-500">Taxa única de consulta</p>
+                </div>
+
+                <button type="button" 
+                        onclick="gerarGuiaPagamento()"
+                        class="w-full bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg px-4 py-3 text-sm transition duration-200 mb-3">
+                    Pagar e Acessar
+                </button>
+
+                <div class="text-xs text-gray-500 text-center">
+                    <i class="fas fa-lock mr-1"></i>
+                    Pagamento seguro e criptografado
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Show loading screen for 5 seconds
+setTimeout(function() {
+    document.getElementById('loadingScreen').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+}, 5000);
+
+function gerarGuiaPagamento() {
+    // Redirecionar para a página de checkout com CPF
+    {% if user_data and user_data.cpf %}
+    window.location.href = '/checkout/{{ user_data.cpf }}';
+    {% else %}
+    window.location.href = '/checkout';
+    {% endif %}
+}
+</script>
+{% endblock %}

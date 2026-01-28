@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SPC Brasil - Consulta{% endblock %}</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'spc-primary': '#3b82f6',
+                        'spc-dark': '#1e40af',
+                        'spc-navy': '#1e3a5f',
+                        'spc-footer': '#3b82f6',
+                        'spc-light': '#eff6ff',
+                        'spc-textDark': '#1f2937',
+                        'spc-grayBg': '#e5e5e5',
+                        'spc-footerTextLight': '#93c5fd'
+                    },
+                    fontFamily: {
+                        'sans': ['Montserrat', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+        }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1e40af;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-white text-sm flex flex-col min-h-screen font-sans">
+    {% block body %}
+    <!-- Header -->
+    <div class="w-full bg-white border-b border-gray-200">
+        <div class="flex items-center justify-between px-4 py-2">
+            <div class="flex items-center">
+                <a href="{{ url_for('spc_home') }}">
+                    <img src="https://www.spcbrasil.com.br/uploads/logo_b770a0e7b5.png" 
+                         alt="SPC Brasil" 
+                         class="h-8 w-auto"/>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="w-full flex">
+        <div class="bg-spc-primary w-1/6 flex items-center justify-center py-2">
+            <i class="fas fa-bars text-white text-lg cursor-pointer hover:text-gray-200 transition-colors"></i>
+        </div>
+        <div class="bg-spc-dark w-5/6 flex items-center justify-end pr-4 py-2">
+            <a href="#" class="flex items-center text-white text-xs hover:text-gray-200 transition-colors">
+                <i class="fas fa-user mr-1"></i>
+                {% if user_data and user_data.nome %}
+                    {{ user_data.nome.split()[0] }}
+                {% else %}
+                    Login
+                {% endif %}
+            </a>
+        </div>
+    </div>
+
+    <!-- Breadcrumb -->
+    <div class="w-full bg-gray-100 px-4 py-2 text-xs text-gray-600">
+        <span>Início</span>
+        <span class="mx-1">></span>
+        <span>Loja SPC Brasil</span>
+        <span class="mx-1">></span>
+        <span class="text-spc-primary">Consulta Pessoa Física</span>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <div class="w-full bg-spc-footer pt-8 pb-4 flex flex-col justify-end">
+        <div class="border-t border-gray-200 w-full mb-0"></div>
+        <div class="px-6 pt-6 pb-4">
+            <div class="mb-6">
+                <div class="text-white text-lg font-normal mb-3">SPC Brasil</div>
+                <div class="flex items-center mb-4">
+                    <span class="text-white text-xs mr-2"><i class="fas fa-chevron-right"></i></span>
+                    <span class="text-spc-footerTextLight text-xs hover:text-white cursor-pointer transition-colors">Quem somos</span>
+                </div>
+            </div>
+            
+            <div class="mb-6">
+                <div class="text-white text-lg font-normal mb-3">Loja Online SPC Brasil</div>
+                <div class="flex items-center mb-2">
+                    <span class="text-white text-xs mr-2"><i class="fas fa-chevron-right"></i></span>
+                    <span class="text-spc-footerTextLight text-xs hover:text-white cursor-pointer transition-colors">Atendimento - Créditos e Consultas</span>
+                </div>
+                <div class="flex items-center mb-2">
+                    <span class="text-white text-xs mr-2"><i class="fas fa-chevron-right"></i></span>
+                    <span class="text-spc-footerTextLight text-xs hover:text-white cursor-pointer transition-colors">Dúvidas Frequentes</span>
+                </div>
+                <div class="flex items-center mb-2">
+                    <span class="text-white text-xs mr-2"><i class="fas fa-chevron-right"></i></span>
+                    <span class="text-spc-footerTextLight text-xs hover:text-white cursor-pointer transition-colors">Políticas de Privacidade</span>
+                </div>
+            </div>
+            
+            <div class="flex flex-col items-center mt-6">
+                <div class="text-white text-base font-normal mb-3 tracking-wide">CONECTE-SE</div>
+                <div class="flex space-x-4">
+                    <a class="text-white text-xl hover:text-gray-200 transition-colors" href="#"><i class="fab fa-facebook-f"></i></a>
+                    <a class="text-white text-xl hover:text-gray-200 transition-colors" href="#"><i class="fab fa-linkedin-in"></i></a>
+                    <a class="text-white text-xl hover:text-gray-200 transition-colors" href="#"><i class="fab fa-youtube"></i></a>
+                    <a class="text-white text-xl hover:text-gray-200 transition-colors" href="#"><i class="fab fa-instagram"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Copyright -->
+    <div class="w-full bg-spc-grayBg pt-2 pb-1 px-2">
+        <div class="text-black text-xs font-normal leading-tight mb-1 text-center">
+            © 2024 SPC Brasil. Todos os direitos reservados. São Paulo - Alameda Tocantins, 125 - Conjunto 1502 - 15º Andar - São Paulo -SP - CEP 06455-931 - CNPJ 29.341.643/0001-80
+        </div>
+    </div>
+    {% endblock %}
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

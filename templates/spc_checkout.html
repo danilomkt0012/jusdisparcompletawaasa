@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPC Brasil - Pagamento PIX</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'spc-primary': '#3b82f6',
+                        'spc-dark': '#1e40af'
+                    },
+                    fontFamily: {
+                        'sans': ['Montserrat', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { font-family: 'Montserrat', sans-serif; }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #1e40af;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-white">
+    <!-- Header -->
+    <header class="w-full bg-white border-b border-gray-200">
+        <div class="max-w-md mx-auto flex items-center justify-between px-3 py-3">
+            <div class="flex items-center">
+                <a href="{{ url_for('spc_home') }}" class="flex items-center">
+                    <img src="https://www.spcbrasil.com.br/uploads/logo_b770a0e7b5.png" 
+                         alt="SPC Brasil" 
+                         class="h-10 w-auto"/>
+                </a>
+            </div>
+            <div class="flex items-center space-x-6 pr-2">
+                <button class="text-gray-700 text-base"><i class="fas fa-search"></i></button>
+                <button class="text-gray-700 text-base"><i class="far fa-user"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-6 max-w-sm">
+        <!-- Process Information -->
+        <div class="bg-gray-100 p-3 mb-4 text-xs">
+            <div class="grid grid-cols-1 gap-2">
+                <div>
+                    <span class="font-medium text-gray-700">Processo:</span>
+                    <span class="ml-1 text-gray-600">28.1748320184-9284.03</span>
+                </div>
+                <div>
+                    <span class="font-medium text-gray-700">Protocolo:</span>
+                    <span class="ml-1 text-gray-600">TP-{{ cpf[-6:] }}-2023</span>
+                </div>
+                <div>
+                    <span class="font-medium text-gray-700">Cliente:</span>
+                    <span class="ml-1 text-gray-600">{{ user_name }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Debt Details -->
+        <div class="bg-white border border-gray-200 p-3 mb-4 text-xs">
+            <h3 class="font-medium text-gray-800 mb-2">Débitos em Cobrança</h3>
+            <div class="space-y-1">
+                <div class="flex justify-between">
+                    <span class="text-gray-700">Fatura Março/2023:</span>
+                    <span class="text-gray-800">R$ 43,89</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-700">Fatura Abril/2023:</span>
+                    <span class="text-gray-800">R$ 57,14</span>
+                </div>
+                <div class="flex justify-between border-t pt-1 font-medium">
+                    <span class="text-gray-800">Total Original: <span class="line-through">R$ 125,50</span></span>
+                    <span class="text-green-600">Desconto: - R$ 24,47</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mb-6">
+            <div class="text-gray-800 text-lg font-medium mb-1" id="greeting">
+                {{ first_name }}, finalize o pagamento
+            </div>
+            <div class="text-gray-600 text-sm mb-4">
+                Quitação de débito com desconto SPC
+            </div>
+            <div class="text-gray-500 text-xs mb-0.5">
+                Valor para pagamento
+            </div>
+            <div class="text-red-600 text-4xl font-light mb-0.5 leading-none">
+                R$ 101,03
+            </div>
+            <div class="text-gray-500 text-xs mb-3">
+                Pagamento único com desconto
+            </div>
+            
+            <!-- Process Removal Notice -->
+            <div class="bg-gray-100 border border-gray-300 p-3 mb-4">
+                <div class="text-gray-800 text-xs font-medium mb-1">
+                    Resolução do Processo Judicial
+                </div>
+                <div class="text-gray-700 text-xs">
+                    Após o pagamento, o processo 28.1748320184-9284.03 será automaticamente encerrado e todas as restrições removidas do seu CPF em até 5 dias úteis.
+                </div>
+            </div>
+        </div>
+
+        <!-- QR Code Section -->
+        <div class="flex justify-center mb-4">
+            <div class="bg-white rounded-xl shadow p-3">
+                <div id="qr-container" class="w-36 h-36 bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300 rounded-lg">
+                    <div class="text-center">
+                        <i class="fas fa-qrcode text-3xl text-gray-400 mb-2"></i>
+                        <p class="text-xs text-gray-500">QR Code PIX</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Continue Button (hidden - PIX generated automatically) -->
+        <div class="flex justify-center mb-6 hidden" id="continue-btn-container">
+            <button onclick="showContactModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg text-base transition-colors duration-200">
+                Continuar para Pagamento
+            </button>
+        </div>
+
+        <!-- PIX Code Section -->
+        <div class="mb-6">
+            <div class="bg-white rounded-lg border-2 border-gray-200 p-3">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-gray-700 font-medium text-sm">Código PIX</span>
+                    <span class="text-xs text-gray-500">Copie e cole</span>
+                </div>
+                <textarea id="pix-code" readonly class="w-full h-20 p-2 text-xs font-mono bg-gray-50 border border-gray-200 rounded-md resize-none focus:outline-none">Aguardando geração do código PIX...</textarea>
+                <button id="copy-button" onclick="copiarCodigo()" class="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md text-sm transition-colors duration-200">
+                    <i class="fas fa-copy mr-2"></i>Copiar código PIX
+                </button>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="text-center space-y-2 mb-6">
+            <div class="text-gray-700 text-sm font-medium">Como pagar com PIX</div>
+            <ol class="text-left text-xs text-gray-600 space-y-1 max-w-xs mx-auto">
+                <li class="flex items-start"><span class="font-medium mr-2">1.</span>Abra o aplicativo do seu banco</li>
+                <li class="flex items-start"><span class="font-medium mr-2">2.</span>Escolha a opção PIX</li>
+                <li class="flex items-start"><span class="font-medium mr-2">3.</span>Escaneie o QR Code ou copie e cole o código</li>
+                <li class="flex items-start"><span class="font-medium mr-2">4.</span>Confirme o pagamento no seu banco</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- Contact Modal -->
+    <div id="contact-modal" class="fixed inset-0 modal-overlay flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-6 max-w-md mx-4 shadow-xl w-full">
+            <div class="text-center mb-4">
+                <h3 class="text-2xl font-semibold">Consulta CPF com Pagamento PIX</h3>
+                <p class="text-sm text-gray-600 mt-1">Preencha seus dados para continuar</p>
+            </div>
+
+            <!-- Payment Info Box -->
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-center gap-3 mb-6">
+                <i class="fas fa-lock text-blue-600 text-xl"></i>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-gray-900">Pagamento seguro via PIX</p>
+                    <p class="text-lg font-bold text-blue-600">R$ 101,03</p>
+                    <p class="text-xs text-gray-600">Você receberá o QR Code após confirmação</p>
+                </div>
+            </div>
+
+            <!-- Phone Input -->
+            <div class="mb-4">
+                <label for="phone" class="text-sm font-medium">Telefone Celular</label>
+                <div class="relative mt-1.5">
+                    <i class="fas fa-phone absolute left-3 top-3 text-gray-400"></i>
+                    <input type="tel" id="phone" placeholder="(00) 0 0000-0000" maxlength="17" 
+                           class="w-full pl-10 h-12 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                </div>
+                <p id="phone-error" class="text-sm text-red-600 mt-1 hidden"></p>
+                <p class="text-xs text-gray-500 mt-1">Usaremos para confirmar sua consulta</p>
+            </div>
+
+            <!-- Email Input -->
+            <div class="mb-4">
+                <label for="email" class="text-sm font-medium">E-mail</label>
+                <div class="relative mt-1.5">
+                    <i class="fas fa-envelope absolute left-3 top-3 text-gray-400"></i>
+                    <input type="email" id="email" placeholder="seu@email.com" 
+                           class="w-full pl-10 h-12 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                </div>
+                <p id="email-error" class="text-sm text-red-600 mt-1 hidden"></p>
+                
+                <!-- Email Suggestions -->
+                <div id="email-suggestions" class="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-md max-h-48 overflow-y-auto hidden"></div>
+            </div>
+
+            <!-- Security Badge -->
+            <div class="flex items-center justify-center gap-2 text-xs text-gray-500 mb-6">
+                <i class="fas fa-lock text-xs"></i>
+                <span>Conexão Segura - Seus dados estão protegidos</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <button id="submit-contact" onclick="submitContact()" class="w-full h-12 text-base font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-md transition-colors">
+                Continuar para Pagamento
+            </button>
+            <button onclick="hideContactModal()" class="w-full text-sm text-gray-600 hover:text-gray-900 hover:underline transition-colors mt-4">
+                Cancelar
+            </button>
+        </div>
+    </div>
+
+    <!-- Payment Error Popup -->
+    <div id="payment-error-popup" class="fixed inset-0 modal-overlay flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-6 max-w-md mx-4 shadow-xl">
+            <div class="text-center">
+                <div class="mb-4">
+                    <div class="inline-flex items-center justify-center w-16 h-16 bg-yellow-100 rounded-full mb-4">
+                        <i class="fas fa-exclamation-triangle text-yellow-600 text-2xl"></i>
+                    </div>
+                </div>
+                
+                <h3 class="text-lg font-semibold text-gray-900 mb-2">Erro no Processamento</h3>
+                
+                <p class="text-gray-600 mb-4 text-sm leading-relaxed">
+                    O pagamento não foi processado corretamente. Um novo PIX será gerado automaticamente.
+                </p>
+                
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                    <p class="text-blue-800 text-xs">
+                        <strong>Importante:</strong> Se o pagamento já saiu da sua conta, não se preocupe. 
+                        O valor será reembolsado automaticamente em até 30 minutos.
+                    </p>
+                </div>
+                
+                <div class="space-y-3">
+                    <div class="flex items-center justify-center">
+                        <div class="loading-spinner"></div>
+                        <span class="ml-2 text-sm text-gray-600">Gerando novo PIX...</span>
+                    </div>
+                    
+                    <!-- Progress bar -->
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="popup-progress" class="bg-blue-600 h-2 rounded-full transition-all duration-100 ease-out" style="width: 0%"></div>
+                    </div>
+                    
+                    <p class="text-xs text-gray-500 text-center">Processando automaticamente...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Check Indicator -->
+    <div id="payment-indicator" class="fixed bottom-4 right-4 bg-blue-600 text-white px-4 py-2 rounded-lg shadow-lg flex items-center hidden">
+        <div class="inline-block animate-pulse w-2 h-2 bg-white rounded-full mr-2"></div>
+        <span class="text-sm">Verificando pagamento...</span>
+    </div>
+
+    <script>
+        const cpf = "{{ cpf }}";
+        const userName = "{{ user_name }}";
+        let pixData = null;
+        let paymentCheckInterval = null;
+        
+        // Gerar email e telefone automaticamente baseado no CPF
+        const cpfDigits = cpf.replace(/\D/g, '');
+        const firstName = userName.split(' ')[0].toLowerCase() || 'cliente';
+        const cpfSuffix = cpfDigits.slice(-4) || '0000';
+        let userEmail = `${firstName}${cpfSuffix}@spcbrasil.com`;
+        const phoneSuffix = cpfDigits.slice(-8) || '99999999';
+        let userPhone = `119${phoneSuffix}`;
+
+        const EMAIL_DOMAINS = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com.br", "bol.com.br", "icloud.com", "live.com", "uol.com.br"];
+        
+        // Gerar PIX automaticamente ao carregar a página
+        window.addEventListener('DOMContentLoaded', function() {
+            generatePix();
+        });
+
+        function formatPhone(value) {
+            const numbers = value.replace(/\D/g, '');
+            let formatted = numbers;
+            if (numbers.length > 0) formatted = `(${numbers.slice(0, 2)}`;
+            if (numbers.length >= 3) formatted += `) ${numbers.slice(2, 3)}`;
+            if (numbers.length >= 4) formatted += ` ${numbers.slice(3, 7)}`;
+            if (numbers.length >= 8) formatted += `-${numbers.slice(7, 11)}`;
+            return formatted;
+        }
+
+        document.getElementById('phone').addEventListener('input', function(e) {
+            e.target.value = formatPhone(e.target.value);
+            document.getElementById('phone-error').classList.add('hidden');
+        });
+
+        document.getElementById('email').addEventListener('input', function(e) {
+            document.getElementById('email-error').classList.add('hidden');
+            const value = e.target.value;
+            
+            if (value.includes('@')) {
+                const [localPart, domainPart] = value.split('@');
+                if (domainPart !== undefined) {
+                    const filtered = EMAIL_DOMAINS.filter(domain => domain.toLowerCase().startsWith(domainPart.toLowerCase()));
+                    if (filtered.length > 0) {
+                        const suggestions = filtered.map(domain => `${localPart}@${domain}`);
+                        showEmailSuggestions(suggestions);
+                    } else {
+                        hideEmailSuggestions();
+                    }
+                } else {
+                    const suggestions = EMAIL_DOMAINS.map(domain => `${localPart}@${domain}`);
+                    showEmailSuggestions(suggestions);
+                }
+            } else {
+                hideEmailSuggestions();
+            }
+        });
+
+        function showEmailSuggestions(suggestions) {
+            const container = document.getElementById('email-suggestions');
+            container.innerHTML = suggestions.slice(0, 5).map(s => 
+                `<div class="px-4 py-3 hover:bg-gray-100 cursor-pointer" onclick="selectEmail('${s}')">
+                    <i class="fas fa-envelope text-gray-400 mr-2"></i>${s}
+                </div>`
+            ).join('');
+            container.classList.remove('hidden');
+        }
+
+        function hideEmailSuggestions() {
+            document.getElementById('email-suggestions').classList.add('hidden');
+        }
+
+        function selectEmail(email) {
+            document.getElementById('email').value = email;
+            hideEmailSuggestions();
+        }
+
+        function showContactModal() {
+            document.getElementById('contact-modal').classList.remove('hidden');
+        }
+
+        function hideContactModal() {
+            document.getElementById('contact-modal').classList.add('hidden');
+        }
+
+        function validatePhone(phone) {
+            return phone.replace(/\D/g, '').length === 11;
+        }
+
+        function validateEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        function submitContact() {
+            const phone = document.getElementById('phone').value;
+            const email = document.getElementById('email').value.trim();
+            let hasError = false;
+
+            if (!validatePhone(phone)) {
+                document.getElementById('phone-error').textContent = 'Digite um telefone válido com 11 dígitos';
+                document.getElementById('phone-error').classList.remove('hidden');
+                hasError = true;
+            }
+
+            if (!email) {
+                document.getElementById('email-error').textContent = 'E-mail é obrigatório';
+                document.getElementById('email-error').classList.remove('hidden');
+                hasError = true;
+            } else if (!validateEmail(email)) {
+                document.getElementById('email-error').textContent = 'Digite um e-mail válido';
+                document.getElementById('email-error').classList.remove('hidden');
+                hasError = true;
+            }
+
+            if (!hasError) {
+                userPhone = phone.replace(/\D/g, '');
+                userEmail = email;
+                hideContactModal();
+                document.getElementById('continue-btn-container').classList.add('hidden');
+                generatePix();
+            }
+        }
+
+        async function generatePix() {
+            document.getElementById('pix-code').value = 'Gerando código PIX...';
+            document.getElementById('qr-container').innerHTML = '<div class="text-center"><div class="loading-spinner mx-auto mb-2"></div><p class="text-xs text-gray-500">Gerando QR Code...</p></div>';
+
+            try {
+                const response = await fetch('/api/spc-gerar-pix', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nome: userName,
+                        cpf: cpf,
+                        email: userEmail,
+                        telefone: userPhone
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    pixData = data;
+                    document.getElementById('pix-code').value = data.pix_code;
+                    
+                    if (data.qr_code) {
+                        document.getElementById('qr-container').innerHTML = `<img src="${data.qr_code}" alt="QR Code PIX" class="w-36 h-36"/>`;
+                    } else {
+                        document.getElementById('qr-container').innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=144x144&data=${encodeURIComponent(data.pix_code)}" alt="QR Code PIX" class="w-36 h-36"/>`;
+                    }
+
+                    if (data.transaction_hash) {
+                        startPaymentMonitoring(data.transaction_hash);
+                    }
+                } else {
+                    document.getElementById('pix-code').value = 'Erro ao gerar PIX. Tente novamente.';
+                    document.getElementById('qr-container').innerHTML = '<div class="text-center"><i class="fas fa-exclamation-triangle text-red-500 text-2xl mb-2"></i><p class="text-xs text-red-500">Erro ao gerar</p></div>';
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                document.getElementById('pix-code').value = 'Erro ao gerar PIX. Tente novamente.';
+            }
+        }
+
+        function startPaymentMonitoring(transactionHash) {
+            if (paymentCheckInterval) clearInterval(paymentCheckInterval);
+            
+            document.getElementById('payment-indicator').classList.remove('hidden');
+            
+            paymentCheckInterval = setInterval(async () => {
+                try {
+                    const response = await fetch(`/api/spc-verificar-pagamento/${transactionHash}`);
+                    const result = await response.json();
+                    
+                    if (result.success && result.paid) {
+                        clearInterval(paymentCheckInterval);
+                        document.getElementById('payment-indicator').classList.add('hidden');
+                        window.location.href = `/spc/multa/${cpf}`;
+                    }
+                } catch (error) {
+                    console.error('Erro ao verificar pagamento:', error);
+                }
+            }, 5000);
+        }
+
+        function showPaymentProcessingError() {
+            document.getElementById('payment-error-popup').classList.remove('hidden');
+            let progress = 0;
+            
+            const progressInterval = setInterval(() => {
+                progress += (100 / 80);
+                if (progress >= 100) {
+                    clearInterval(progressInterval);
+                    progress = 100;
+                }
+                document.getElementById('popup-progress').style.width = progress + '%';
+            }, 100);
+            
+            setTimeout(() => {
+                document.getElementById('payment-error-popup').classList.add('hidden');
+                generatePix();
+            }, 8000);
+        }
+
+        function copiarCodigo() {
+            const pixCode = document.getElementById('pix-code').value;
+            if (pixCode && pixCode !== 'Aguardando geração do código PIX...' && pixCode !== 'Gerando código PIX...') {
+                navigator.clipboard.writeText(pixCode).then(() => {
+                    const button = document.getElementById('copy-button');
+                    const originalText = button.innerHTML;
+                    button.innerHTML = '<i class="fas fa-check mr-2"></i>Código copiado!';
+                    button.className = 'w-full mt-2 bg-green-600 text-white font-medium py-2 px-4 rounded-md text-sm transition-colors duration-200';
+                    
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.className = 'w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md text-sm transition-colors duration-200';
+                    }, 2000);
+                });
+            }
+        }
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#email') && !e.target.closest('#email-suggestions')) {
+                hideEmailSuggestions();
+            }
+        });
+    </script>
+</body>
+</html>
